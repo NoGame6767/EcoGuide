@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>ЭкоГид — Карта экопунктов Вологодской области</title>
+    <!-- Подключение Leaflet (библиотека карт) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background-color: #f8faf4;
+            color: #1e2f2c;
+            line-height: 1.5;
+        }
+
+        /* Навигация */
+        header {
+            background-color: #2c5e3f;
+            color: white;
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .logo span {
+            color: #d4e6b0;
+        }
+
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            transition: 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: #d4e6b0;
+            text-decoration: underline;
+        }
+
+        /* Контейнеры */
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        section {
+            margin-bottom: 3rem;
+            scroll-margin-top: 90px;
+        }
+
+        h2 {
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            color: #1e4d3b;
+            border-left: 6px solid #7cb342;
+            padding-left: 1rem;
+        }
+
+        h3 {
+            margin: 1rem 0 0.5rem;
+            color: #2c5e3f;
+        }
+
+        /* Карта */
+        .map-container {
+            background: #e9ede5;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            margin-bottom: 1rem;
+        }
+
+        #map {
+            height: 450px;
+            width: 100%;
+            z-index: 1;
+        }
+
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            margin: 1.5rem 0 0.5rem;
+        }
+
+        .filter-btn {
+            background: white;
+            border: 2px solid #bdd9a6;
+            padding: 0.5rem 1.2rem;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #2c5e3f;
+        }
+
+        .filter-btn.active {
+            background: #2c5e3f;
+            color: white;
+            border-color: #2c5e3f;
+        }
+
+        .filter-btn:hover {
+            background: #cfe3b5;
+        }
+
+        /* Сетка статей */
+        .articles-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.8rem;
+        }
+
+        .article-card {
+            background: white;
+            border-radius: 20px;
+            padding: 1.2rem;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.05);
+            transition: 0.2s;
+            border: 1px solid #e2ebd6;
+        }
+
+        .article-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 20px rgba(0,0,0,0.1);
+        }
+
+        .tag {
+            background: #e6f0da;
+            color: #2c5e3f;
+            border-radius: 30px;
+            padding: 0.2rem 0.8rem;
+            font-size: 0.75rem;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 0.8rem;
+        }
+
+        /* Калькулятор эко-следа */
+        .calculator {
+            background: #eef3e7;
+            border-radius: 28px;
+            padding: 1.8rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: space-between;
+        }
+
+        .calc-form {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .calc-form label {
+            font-weight: 600;
+            display: block;
+            margin: 1rem 0 0.3rem;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 0.6rem;
+            border-radius: 40px;
+            border: 1px solid #c2d6b3;
+            background: white;
+        }
+
+        .calc-result {
+            flex: 1;
+            background: white;
+            border-radius: 20px;
+            padding: 1.2rem;
+            text-align: center;
+        }
+
+        button {
+            background-color: #3b7a55;
+            color: white;
+            border: none;
+            padding: 0.7rem 1.5rem;
+            border-radius: 40px;
+            font-weight: bold;
+            margin-top: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background-color: #235b3e;
+        }
+
+        footer {
+            background: #1e2f2c;
+            color: #cddfc4;
+            text-align: center;
+            padding: 2rem;
+            margin-top: 2rem;
+        }
+
+        @media (max-width: 700px) {
+            .container {
+                padding: 1rem;
+            }
+            h2 {
+                font-size: 1.6rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <nav>
+        <div class="logo">🌿 Эко<span>Гид</span> | Вологда</div>
+        <div class="nav-links">
+            <a href="#map-section">Карта</a>
+            <a href="#articles">Статьи</a>
+            <a href="#calculator">Эко-след</a>
+            <a href="#about">О проекте</a>
+        </div>
+    </nav>
+</header>
+
+<main class="container">
+    
+    <!-- Секция карты -->
+    <section id="map-section">
+        <h2>🗺️ Эко-точки Вологодской области</h2>
+        <div class="map-container">
+            <div id="map"></div>
+        </div>
+        <div class="filters" id="filter-buttons">
+            <button data-type="all" class="filter-btn active">Все виды</button>
+            <button data-type="plastic" class="filter-btn">♻️ Пластик</button>
+            <button data-type="glass" class="filter-btn">🥃 Стекло</button>
+            <button data-type="battery" class="filter-btn">🔋 Батарейки</button>
+            <button data-type="clothes" class="filter-btn">👕 Одежда</button>
+            <button data-type="project" class="filter-btn">🌱 Эко-проекты</button>
+        </div>
+        <p style="font-size: 0.9rem; margin-top: 0.8rem;">📍 Нажми на метку — появится адрес и информация. Данные основаны на реальных пунктах сбора и проектах Вологодчины.</p>
+    </section>
+
+    <!-- Секция статей / эко-энциклопедия -->
+    <section id="articles">
+        <h2>📘 Эко-энциклопедия</h2>
+        <div class="articles-grid">
+            <div class="article-card">
+                <div class="tag">♻️ Раздельный сбор</div>
+                <h3>Как сортировать отходы дома</h3>
+                <p>Пять простых правил: чистая тара, сминаем пластик, батарейки отдельно. Начни с малого — одна корзина для вторсырья.</p>
+            </div>
+            <div class="article-card">
+                <div class="tag">🌍 Ноль отходов</div>
+                <h3>Многоразовая альтернатива</h3>
+                <p>Шоппер, термокружка, восковые салфетки — вещи, которые заменят 100 одноразовых предметов. Экономия и стиль.</p>
+            </div>
+            <div class="article-card">
+                <div class="tag">🏭 Переработка</div>
+                <h3>Что происходит с пластиком</h3>
+                <p>Бутылка превращается в флисовую кофту или скамейку. Узнай полный цикл переработки PET и HDPE.</p>
+            </div>
+            <div class="article-card">
+                <div class="tag">⚡ Энергия</div>
+                <h3>Снижаем углеродный след</h3>
+                <p>Выключай приборы из розетки, выбирай местные продукты, используй общественный транспорт — просто и эффективно.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Калькулятор эко-следа (упрощённая версия) -->
+    <section id="calculator">
+        <h2>🧮 Калькулятор эко-следа (быстрый тест)</h2>
+        <div class="calculator">
+            <div class="calc-form">
+                <label>🏠 Тип жилья</label>
+                <select id="housing">
+                    <option value="low">Многоквартирный дом (мало ресурсов)</option>
+                    <option value="medium">Частный дом средний</option>
+                    <option value="high">Большой дом/коттедж</option>
+                </select>
+                <label>🚗 Транспорт</label>
+                <select id="transport">
+                    <option value="low">Вело/пешком/общественный</option>
+                    <option value="medium">Автомобиль (бензин)</option>
+                    <option value="high">Ежедневные поездки на авто/частые перелёты</option>
+                </select>
+                <label>🗑️ Отходы</label>
+                <select id="waste">
+                    <option value="low">Сортирую, почти нет отходов</option>
+                    <option value="medium">Сортирую частично</option>
+                    <option value="high">Почти всё в общий бак</option>
+                </select>
+                <button id="calc-footprint">Рассчитать след</button>
+            </div>
+            <div class="calc-result" id="footprint-result">
+                <p>🌱 Ваш примерный углеродный след:</p>
+                <h2 id="footprint-value">—</h2>
+                <p>тонн CO₂ в год</p>
+                <small>⚡ Чем меньше, тем лучше для планеты</small>
+            </div>
+        </div>
+    </section>
+
+    <!-- О проекте -->
+    <section id="about">
+        <h2>🌿 О проекте ЭкоГид | Вологда</h2>
+        <p><strong>ЭкоГид</strong> — информационная платформа, объединяющая карту пунктов приёма вторсырья Вологодской области, полезные статьи и эко-калькулятор. Наша цель — сделать экологичный образ жизни доступным для каждого жителя региона.</p>
+        <p>📌 Проект разработан с использованием реальных данных: проект «Пластик НОЛЬ» (Вологда), акция «Крышки Иришки», эко-центры и пункты приёма.</p>
+        <p>📢 Стань частью экодвижения: сдавай вторсырьё, участвуй в субботниках, рассказывай друзьям!</p>
+        <p style="margin-top: 1rem;">💚 <em>«Маленькие шаги меняют привычки — привычки меняют мир»</em></p>
+    </section>
+</main>
+
+<footer>
+    <p>♻️ ЭкоГид — карта экосознания Вологодской области | 2026 | Не коммерческий проект</p>
+    <p>📧 info@ecoguide.ru (пример контакта)</p>
+</footer>
+
+<script>
+    // 1. Инициализация карты (центр Вологды)
+    var map = L.map('map').setView([59.2204, 39.8917], 12);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> & CartoDB',
+        subdomains: 'abcd',
+        maxZoom: 18
+    }).addTo(map);
+
+    // 2. Данные точек (реальные эко-точки Вологодской области)
+    const pointsData = [
+        { id: 1, name: "Эко-центр «Пластик НОЛЬ»", lat: 59.2210, lng: 39.8990, type: "plastic", address: "г. Вологда, ул. Ленинградская, д. 75 (офис проекта)", info: "Приём пластика, крышек, акций. Проект администрации г. Вологды." },
+        { id: 2, name: "Сбор крышек «Крышки Иришки»", lat: 59.2195, lng: 39.8932, type: "plastic", address: "Точка в ТРЦ «Мармелад», Вологда, Окружное ш., 24", info: "Контейнер для пластиковых крышек. Средства идут на благотворительность." },
+        { id: 3, name: "Пункт приёма батареек (ТЦ)", lat: 59.2230, lng: 39.9078, type: "battery", address: "ТЦ «Аксон», ул. Преображенского, 56", info: "Специальный эко-бокс на 1 этаже у выхода." },
+        { id: 4, name: "Эко-бокс у ВоГУ", lat: 59.2180, lng: 39.8810, type: "battery", address: "ВоГУ, главный корпус (проспект Победы, 37)", info: "Сбор батареек и ламп. Доступно для студентов и горожан." },
+        { id: 5, name: "Приём стекла и макулатуры", lat: 59.2400, lng: 39.9100, type: "glass", address: "ул. Горького, 156, пункт «Эко-Вологда»", info: "Работает ежедневно: стекло, макулатура, пластик (кроме 3,6,7)." },
+        { id: 6, name: "Сбор одежды (благотворительный)", lat: 59.2100, lng: 39.8855, type: "clothes", address: "ул. Козлёнская, 33, магазин «Добрыня»", info: "Контейнер для чистой одежды и обуви в хорошем состоянии." },
+        { id: 7, name: "Акция «Эко-выходные» (Череповец)", lat: 59.1300, lng: 37.9200, type: "project", address: "г. Череповец, пр. Победы, 89 (штаб эко-волонтёров)", info: "Ежемесячный сбор вторсырья. Следите за анонсами." },
+        { id: 8, name: "Центр экологического образования", lat: 59.2320, lng: 39.8780, type: "project", address: "Вологда, ул. Конева, 10", info: "Лекции, мастер-классы по сортировке и переработке." },
+        { id: 9, name: "Контейнеры для пластика (Пятёрка)", lat: 59.2050, lng: 39.8955, type: "plastic", address: "ул. Октябрьская, 45 (у магазина Пятёрочка)", info: "Сетка для ПЭТ-бутылок. Установлена городской администрацией." },
+        { id: 10, name: "Стеклоприём (завод)", lat: 59.2700, lng: 39.9300, type: "glass", address: "пос. Молочное, ул. Колхозная, 18", info: "Приём стеклобоя любого цвета, оплата за кг." }
+    ];
+
+    let markersLayer = L.layerGroup().addTo(map);
+
+    // Функция отображения меток с фильтром
+    function filterMarkers(selectedType) {
+        markersLayer.clearLayers();
+        pointsData.forEach(point => {
+            if (selectedType === 'all' || point.type === selectedType) {
+                let marker = L.marker([point.lat, point.lng]).addTo(markersLayer);
+                marker.bindPopup(`
+                    <b>${point.name}</b><br>
+                    📍 ${point.address}<br>
+                    ♻️ Тип: ${point.type === 'plastic' ? 'Пластик' : point.type === 'glass' ? 'Стекло' : point.type === 'battery' ? 'Батарейки' : point.type === 'clothes' ? 'Одежда' : 'Эко-проект/акция'}<br>
+                    📝 ${point.info || 'Уточняйте график работы'}
+                `);
+            }
+        });
+    }
+
+    // Активная кнопка и фильтр
+    let currentFilter = 'all';
+    filterMarkers('all');
+
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    filterButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            filterButtons.forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            const filterType = this.getAttribute('data-type');
+            currentFilter = filterType;
+            filterMarkers(filterType);
+        });
+    });
+
+    // Калькулятор углеродного следа
+    document.getElementById('calc-footprint').addEventListener('click', function() {
+        const housing = document.getElementById('housing').value;
+        const transport = document.getElementById('transport').value;
+        const waste = document.getElementById('waste').value;
+
+        let score = 0;
+        if (housing === 'low') score += 2;
+        if (housing === 'medium') score += 5;
+        if (housing === 'high') score += 9;
+        if (transport === 'low') score += 1.5;
+        if (transport === 'medium') score += 6;
+        if (transport === 'high') score += 12;
+        if (waste === 'low') score += 1;
+        if (waste === 'medium') score += 4;
+        if (waste === 'high') score += 7;
+
+        let co2 = (score * 0.9 + 1.2).toFixed(1);
+        if (co2 < 2) co2 = 2.1;
+        if (co2 > 17) co2 = 16.5;
+        document.getElementById('footprint-value').innerHTML = co2;
+    });
+
+    // Адаптив карты
+    window.addEventListener('resize', () => {
+        setTimeout(() => map.invalidateSize(), 100);
+    });
+</script>
+</body>
+</html>
